@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0D1B2A"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>EcoNalyzer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0D1B2A;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100vh;
+      background: #0D1B2A;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    /* BOTÓN AJUSTES */
+    #btn-ajustes {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    #btn-ajustes svg { width: 22px; height: 22px; fill: #fff; }
+
+    /* PANTALLAS */
+    .pantalla { display: none; flex-direction: column; align-items: center; width: 100%; flex: 1; }
+    .pantalla.activa { display: flex; }
+
+    /* LOGO */
+    .logo-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-img { width: 120px; height: 120px; object-fit: contain; }
+    .logo-texto {
+      font-size: 32px;
+      font-weight: bold;
+      color: #4FC3F7;
+      text-align: center;
+    }
+
+    /* BOTONES */
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 6px 0;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:active { opacity: 0.8; transform: scale(0.98); }
+    .btn-primary { background: #1A5276; color: #fff; }
+    .btn-success { background: #1E8449; color: #fff; }
+    .btn-danger  { background: #C0392B; color: #fff; }
+    .btn-gray    { background: #4A4A4A; color: #fff; }
+    .btn-info    { background: #117A65; color: #fff; }
+
+    /* INPUTS */
+    .input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid #2C3E50;
+      border-radius: 12px;
+      background: #162030;
+      color: #fff;
+      font-size: 15px;
+      margin: 6px 0;
+      outline: none;
+    }
+    .input:focus { border-color: #4FC3F7; }
+    .input::placeholder { color: #5D7A8A; }
+
+    /* TÍTULOS */
+    .titulo { font-size: 22px; font-weight: bold; text-align: center; margin: 16px 0 8px; }
+    .subtitulo { font-size: 14px; color: #7FB3D3; text-align: center; margin-bottom: 12px; }
+
+    /* SCROLL CONTENT */
+    .scroll-content {
+      width: 100%;
+      overflow-y: auto;
+      flex: 1;
+      padding-bottom: 20px;
+    }
+
+    /* BOTONES DE SELECCIÓN (mascotas/vehículos) */
+    .fila-botones { display: flex; gap: 8px; width: 100%; margin: 6px 0; }
+    .btn-sel {
+      flex: 1;
+      padding: 12px 6px;
+      border: none;
+      border-radius: 12px;
+      background: #2C3E50;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-sel.activo { background: #1E8449; }
+
+    /* CAMPO OCULTO */
+    .campo-oculto { display: none; }
+
+    /* GRÁFICA */
+    .grafica-container {
+      width: 100%;
+      background: #0D1B2A;
+      border-radius: 16px;
+      padding: 16px;
+      margin: 10px 0;
+      cursor: pointer;
+      border: 1px solid #1A3A4A;
+    }
+    .grafica-titulo { font-size: 13px; color: #7FB3D3; text-align: center; margin-bottom: 12px; }
+    .barra-row { display: flex; align-items: center; margin: 8px 0; }
+    .barra-label { font-size: 11px; color: #CFD8DC; width: 100px; min-width: 100px; line-height: 1.3; }
+    .barra-track { flex: 1; background: #1A3A4A; border-radius: 6px; height: 22px; overflow: hidden; margin: 0 8px; }
+    .barra-fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+    .barra-val { font-size: 11px; color: #fff; font-weight: bold; min-width: 50px; text-align: right; }
+
+    /* CONSEJO */
+    .consejo-card {
+      background: #122030;
+      border-left: 4px solid #4FC3F7;
+      border-radius: 10px;
+      padding: 14px;
+      margin: 8px 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #CFD8DC;
+    }
+    .consejo-titulo { font-weight: bold; color: #4FC3F7; margin-bottom: 6px; font-size: 14px; }
+
+    /* COMPARACIÓN */
+    .comp-card {
+      border-radius: 10px;
+      padding: 12px;
+      margin: 6px 0;
+      font-size: 13px;
+      text-align: center;
+    }
+    .comp-sube { background: #2E0D0D; border: 1px solid #C0392B; color: #E74C3C; }
+    .comp-baja { background: #0D2E0D; border: 1px solid #1E8449; color: #2ECC71; }
+    .comp-igual { background: #2E2A0D; border: 1px solid #D4AC0D; color: #F9CA24; }
+
+    /* ALERTA */
+    .alerta {
+      background: #1A0A00;
+      border: 1px solid #E74C3C;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 8px 0;
+      font-size: 13px;
+      color: #E74C3C;
+      text-align: center;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-overlay.activo { display: flex; }
+    .modal {
+      background: #162030;
+      border-radius: 16px;
+      padding: 20px;
+      width: 90%;
+      max-width: 380px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-titulo { font-size: 17px; font-weight: bold; margin-bottom: 14px; color: #4FC3F7; }
+    .modal-item { margin: 10px 0; }
+    .modal-item-titulo { font-size: 14px; color: #4FC3F7; font-weight: bold; }
+    .modal-item-desc { font-size: 13px; color: #aaa; margin-top: 3px; }
+
+    /* SEPARADOR */
+    .sep { width: 100%; height: 1px; background: #1A3A4A; margin: 12px 0; }
+
+    /* HUELLA TOTAL */
+    .huella-total {
+      background: linear-gradient(135deg, #1A3A2A, #0D2A1A);
+      border: 1px solid #2ECC71;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .huella-numero { font-size: 32px; font-weight: bold; color: #2ECC71; }
+    .huella-label { font-size: 13px; color: #7FB3D3; }
+
+    /* FECHA REGISTRO */
+    .fecha-chip {
+      background: #1A3A2A;
+      color: #2ECC71;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      display: inline-block;
+      margin: 4px 0 8px;
+    }
+
+    /* ADVERTENCIA DATOS */
+    .advertencia-datos {
+      background: #1A1200;
+      border: 1px solid #F39C12;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      color: #F39C12;
+      text-align: center;
+      margin: 8px 0;
+    }
+
+    .mt { margin-top: 60px; }
+    .mb { margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- BOTÓN AJUSTES -->
+  <button id="btn-ajustes" onclick="abrirAjustes()">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.92c.04-.34.07-.69.07-1.08s-.03-.74-.07-1.08l2.32-1.82c.21-.16.27-.46.14-.7l-2.2-3.81c-.13-.24-.42-.32-.66-.24l-2.74 1.1c-.57-.44-1.18-.81-1.86-1.09L14 2.42c-.04-.26-.27-.42-.54-.42h-4.4c-.27 0-.5.16-.54.42l-.41 2.44c-.68.28-1.29.65-1.86 1.09L3.51 4.85c-.24-.08-.53 0-.66.24L.65 8.9c-.13.24-.07.54.14.7l2.32 1.82C3.07 11.76 3 12.1 3 12.5s.03.74.07 1.08L.75 15.4c-.21.16-.27.46-.14.7l2.2 3.81c.13.24.42.32.66.24l2.74-1.1c.57.44 1.18.81 1.86 1.09l.41 2.44c.04.26.27.42.54.42h4.4c.27 0 .5-.16.54-.42l.41-2.44c.68-.28 1.29-.65 1.86-1.09l2.74 1.1c.24.08.53 0 .66-.24l2.2-3.81c.13-.24.07-.54-.14-.7l-2.32-1.82z"/>
+    </svg>
+  </button>
+
+  <!-- ===== PANTALLA INICIO ===== -->
+  <div id="p-inicio" class="pantalla activa">
+    <div class="logo-container mt">
+      <div id="logo-inicio"></div>
+    </div>
+    <div style="width:100%; margin-top: auto; padding-bottom: 30px;">
+      <button class="btn btn-primary" onclick="irA('p-login')">Iniciar sesión</button>
+      <button class="btn btn-success" onclick="irA('p-registro')">Registrarse</button>
+    </div>
+  </div>
+
+  <!-- ===== PANTALLA REGISTRO ===== -->
+  <div id="p-registro" class="pantalla">
+    <div class="mt"></div>
+    <div class="titulo">Registro de usuario</div>
+    <div class="sep"></div>
+    <div class="advertencia-datos">
+      ⚠️ Tus datos se guardan solo en este dispositivo. Si desinstala la app o cambia de celular, los datos se perderán.
+    </div>
+    <input class="input" id="reg-usuario" placeholder="Usuario" autocomplete="off"/>
+    <input class="input" id="reg-pass" type="password" placeholder="Contraseña"/>
+    <input class="input" id="reg-pass2" type="password" placeholder="Confirmar contraseña"/>
+    <div id="reg-error" class="alerta" style="display:none"></div>
+    <button class="btn btn-success" onclick="registrar()">Registrarse</button>
+    <button class="btn btn-gray" onclick="irA('p-inicio')">Volver</button>
+  </div>
+
+  <!-- ===== PANTALLA LOGIN ===== -->
+  <div id="p-login" class="pantalla">
+    <div class="mt"></div>
+    <div class="titulo">Iniciar sesión</div>
+    <div class="sep"></div>
+    <input class="input" id="login-usuario" placeholder="Usuario" autocomplete="off"/>
+    <input class="input" id="login-pass" type="password" placeholder="Contraseña"/>
+    <div id="login-error" class="alerta" style="display:none"></div>
+    <button class="btn btn-primary" onclick="iniciarSesion()">Entrar</button>
+    <button class="btn btn-gray" onclick="irA('p-inicio')">Volver</button>
+  </div>
+
+  <!-- ===== PANTALLA DASHBOARD ===== -->
+  <div id="p-dashboard" class="pantalla">
+    <div class="mt"></div>
+    <div class="titulo" id="dash-saludo"></div>
+    <div class="scroll-content" id="dash-contenido"></div>
+    <button class="btn btn-success" onclick="irA('p-hogar')" style="margin-top:8px">+ Nuevo registro</button>
+    <button class="btn btn-danger" onclick="cerrarSesion()" style="margin-top:4px">Cerrar sesión</button>
+  </div>
+
+  <!-- ===== PANTALLA HOGAR ===== -->
+  <div id="p-hogar" class="pantalla">
+    <div class="scroll-content">
+      <div class="mt"></div>
+      <div class="titulo">Cuéntanos sobre tu hogar</div>
+      <div class="subtitulo">¿Cuántas personas viven en tu casa?</div>
+      <input class="input" id="inp-personas" type="number" placeholder="Ej: 3" min="1"/>
+
+      <div class="subtitulo" style="margin-top:14px">¿Tienes mascotas?</div>
+      <div class="fila-botones">
+        <button class="btn-sel" id="sel-perro" onclick="toggleSel('perro')">🐕 Perro</button>
+        <button class="btn-sel" id="sel-gato" onclick="toggleSel('gato')">🐈 Gato</button>
+        <button class="btn-sel" id="sel-pez" onclick="toggleSel('pez')">🐟 Pez</button>
+      </div>
+      <input class="input campo-oculto" id="inp-perros" type="number" placeholder="¿Cuántos perros?" min="1"/>
+      <input class="input campo-oculto" id="inp-gatos" type="number" placeholder="¿Cuántos gatos?" min="1"/>
+      <input class="input campo-oculto" id="inp-peces" type="number" placeholder="¿Cuántos peces?" min="1"/>
+
+      <div class="subtitulo" style="margin-top:14px">¿Tienes vehículos?</div>
+      <div class="fila-botones">
+        <button class="btn-sel" id="sel-carro" onclick="toggleSel('carro')">🚗 Carro</button>
+        <button class="btn-sel" id="sel-moto" onclick="toggleSel('moto')">🏍️ Moto</button>
+        <button class="btn-sel" id="sel-bici" onclick="toggleSel('bici')">🚲 Bici</button>
+      </div>
+      <input class="input campo-oculto" id="inp-carros" type="number" placeholder="¿Cuántos carros?" min="1"/>
+      <input class="input campo-oculto" id="inp-motos" type="number" placeholder="¿Cuántas motos?" min="1"/>
+      <input class="input campo-oculto" id="inp-bicis" type="number" placeholder="¿Cuántas bicicletas?" min="1"/>
+
+      <button class="btn btn-primary" onclick="irAConsumos()" style="margin-top:16px">Siguiente</button>
+      <button class="btn btn-gray" onclick="irA('p-dashboard')">Volver</button>
+    </div>
+  </div>
+
+  <!-- ===== PANTALLA CONSUMOS ===== -->
+  <div id="p-consumos" class="pantalla">
+    <div class="scroll-content">
+      <div class="mt"></div>
+      <div class="titulo">Ingresa tus consumos</div>
+      <div class="subtitulo">Registra los valores de tus facturas del mes</div>
+      <button class="btn btn-info" onclick="abrirInfoCampos()" style="margin-bottom:10px">¿Qué debo ingresar?</button>
+      <input class="input" id="inp-elec" type="number" placeholder="Electricidad (kWh)" step="0.1"/>
+      <input class="input" id="inp-agua" type="number" placeholder="Agua (m³)" step="0.1"/>
+      <input class="input" id="inp-gas" type="number" placeholder="Gas (m³)" step="0.1"/>
+      <input class="input" id="inp-comb" type="number" placeholder="Combustible (litros)" step="0.1"/>
+      <div id="cons-error" class="alerta" style="display:none"></div>
+      <button class="btn btn-success" onclick="guardarConsumo()" style="margin-top:10px">Guardar</button>
+      <button class="btn btn-gray" onclick="irA('p-hogar')">Volver</button>
+    </div>
+  </div>
+
+  <!-- ===== PANTALLA CONSEJOS ===== -->
+  <div id="p-consejos" class="pantalla">
+    <div class="scroll-content" id="consejos-contenido"></div>
+  </div>
+
+</div>
+
+<!-- MODAL AJUSTES -->
+<div class="modal-overlay" id="modal-ajustes">
+  <div class="modal">
+    <div class="modal-titulo">⚙️ Configuración</div>
+    <button class="btn btn-gray mb" id="btn-modo" onclick="toggleModo()">🌙 Modo oscuro / claro</button>
+    <button class="btn btn-primary mb" onclick="window.open('https://docs.google.com/forms/d/e/1FAIpQLSeOkEXV84Bts22NY8ztCmZkTxhApB-NN1pHHJX-S3ckQyb44A/viewform?usp=header')">⭐ Califícanos</button>
+    <button class="btn btn-gray mb" onclick="window.open('https://canva.link/9kq70tuu5mhav03')">👥 Autores</button>
+    <button class="btn btn-gray" onclick="cerrarModal('modal-ajustes')">Cerrar</button>
+  </div>
+</div>
+
+<!-- MODAL INFO CAMPOS -->
+<div class="modal-overlay" id="modal-info">
+  <div class="modal">
+    <div class="modal-titulo">¿Qué debo ingresar?</div>
+    <div class="modal-item">
+      <div class="modal-item-titulo">⚡ Electricidad (kWh)</div>
+      <div class="modal-item-desc">Factura de luz de tu casa. Promedio hogar: 150-300 kWh/mes.</div>
+    </div>
+    <div class="sep"></div>
+    <div class="modal-item">
+      <div class="modal-item-titulo">💧 Agua (m³)</div>
+      <div class="modal-item-desc">Factura del acueducto de tu casa. Promedio: 10-20 m³/mes.</div>
+    </div>
+    <div class="sep"></div>
+    <div class="modal-item">
+      <div class="modal-item-titulo">🔥 Gas (m³)</div>
+      <div class="modal-item-desc">Factura del gas de tu casa. Promedio: 15-40 m³/mes.</div>
+    </div>
+    <div class="sep"></div>
+    <div class="modal-item">
+      <div class="modal-item-titulo">🚗 Combustible (litros)</div>
+      <div class="modal-item-desc">Litros de gasolina del mes. Un tanque lleno: 40-60 L.</div>
+    </div>
+    <div class="sep"></div>
+    <button class="btn btn-primary" onclick="cerrarModal('modal-info')">Entendido</button>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────
+// ESTADO GLOBAL
+// ──────────────────────────────────────────
+let usuarioActual = '';
+let hogarActual = {};
+let registroSeleccionado = null;
+let modoOscuro = true;
+
+const COLORES = ['#F9CA24','#4FC3F7','#B0BEC5','#EF5350'];
+
+// ──────────────────────────────────────────
+// STORAGE
+// ──────────────────────────────────────────
+function getUsuarios() {
+  try { return JSON.parse(localStorage.getItem('eco_usuarios') || '{}'); } catch(e) { return {}; }
+}
+function setUsuarios(u) { localStorage.setItem('eco_usuarios', JSON.stringify(u)); }
+
+function getDatos(usuario) {
+  try { return JSON.parse(localStorage.getItem('eco_datos_' + usuario) || '[]'); } catch(e) { return []; }
+}
+function setDatos(usuario, datos) { localStorage.setItem('eco_datos_' + usuario, JSON.stringify(datos)); }
+
+// ──────────────────────────────────────────
+// NAVEGACIÓN
+// ──────────────────────────────────────────
+function irA(id) {
+  document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa'));
+  document.getElementById(id).classList.add('activa');
+  if (id === 'p-dashboard') cargarDashboard();
+}
+
+// ──────────────────────────────────────────
+// LOGO
+// ──────────────────────────────────────────
+function cargarLogo() {
+  const contenedor = document.getElementById('logo-inicio');
+  const img = new Image();
+  img.src = 'ecologo.png';
+  img.className = 'logo-img';
+  img.onerror = () => {
+    contenedor.innerHTML = '<div class="logo-texto">🌿 EcoNalyzer</div>';
+  };
+  img.onload = () => contenedor.appendChild(img);
+}
+
+// ──────────────────────────────────────────
+// REGISTRO
+// ──────────────────────────────────────────
+function registrar() {
+  const u = document.getElementById('reg-usuario').value.trim();
+  const p = document.getElementById('reg-pass').value;
+  const p2 = document.getElementById('reg-pass2').value;
+  const err = document.getElementById('reg-error');
+
+  if (!u || !p || !p2) { mostrarError(err, 'Completa todos los campos'); return; }
+  if (p !== p2) { mostrarError(err, 'Las contraseñas no coinciden'); return; }
+
+  const usuarios = getUsuarios();
+  if (usuarios[u]) { mostrarError(err, 'Ese usuario ya existe'); return; }
+
+  usuarios[u] = p;
+  setUsuarios(usuarios);
+  err.style.display = 'none';
+  irA('p-login');
+}
+
+// ──────────────────────────────────────────
+// LOGIN
+// ──────────────────────────────────────────
+function iniciarSesion() {
+  const u = document.getElementById('login-usuario').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+
+  const usuarios = getUsuarios();
+  if (!usuarios[u] || usuarios[u] !== p) {
+    mostrarError(err, 'Usuario o contraseña incorrectos');
+    return;
+  }
+
+  usuarioActual = u;
+  err.style.display = 'none';
+  irA('p-dashboard');
+}
+
+function cerrarSesion() {
+  usuarioActual = '';
+  irA('p-inicio');
+}
+
+// ──────────────────────────────────────────
+// DASHBOARD
+// ──────────────────────────────────────────
+function cargarDashboard() {
+  document.getElementById('dash-saludo').textContent = '¡Hola, ' + usuarioActual + '!';
+  const datos = getDatos(usuarioActual);
+  const cont = document.getElementById('dash-contenido');
+
+  if (datos.length === 0) {
+    cont.innerHTML = '<div class="subtitulo" style="margin-top:30px">Aún no tienes registros.<br>¡Agrega tu primer consumo!</div>';
+    return;
+  }
+
+  let html = '';
+  const reversed = [...datos].reverse();
+  reversed.forEach((reg, i) => {
+    const idxReal = datos.length - 1 - i;
+    const vals = [reg.electricidad, reg.agua, reg.gas, reg.combustible];
+    const maxVal = Math.max(...vals, 1);
+    const labels = ['Electricidad\nkilowatts','Agua\nmetros cúbicos','Gas\nmetros cúbicos','Combustible\nlitros'];
+    const unidades = ['kWh','m³','m³','L'];
+
+    html += `<div class="grafica-container" onclick="verConsejos(${idxReal})">`;
+    html += `<div class="grafica-titulo">📅 Consumo mensual — ${reg.fecha}</div>`;
+    labels.forEach((lbl, j) => {
+      const pct = Math.round((vals[j] / maxVal) * 100);
+      html += `
+        <div class="barra-row">
+          <div class="barra-label">${lbl.replace('\\n','<br>')}</div>
+          <div class="barra-track">
+            <div class="barra-fill" style="width:${pct}%;background:${COLORES[j]}"></div>
+          </div>
+          <div class="barra-val">${vals[j]} ${unidades[j]}</div>
+        </div>`;
+    });
+    html += `<div style="text-align:center;margin-top:10px;font-size:12px;color:#4FC3F7">Toca para ver consejos →</div>`;
+    html += `</div>`;
+  });
+
+  cont.innerHTML = html;
+}
+
+// ──────────────────────────────────────────
+// SELECCIÓN MASCOTAS/VEHÍCULOS
+// ──────────────────────────────────────────
+const selMap = {
+  perro: 'inp-perros', gato: 'inp-gatos', pez: 'inp-peces',
+  carro: 'inp-carros', moto: 'inp-motos', bici: 'inp-bicis'
+};
+const selState = {};
+
+function toggleSel(id) {
+  selState[id] = !selState[id];
+  const btn = document.getElementById('sel-' + id);
+  const inp = document.getElementById(selMap[id]);
+  btn.classList.toggle('activo', selState[id]);
+  inp.style.display = selState[id] ? 'block' : 'none';
+  if (!selState[id]) inp.value = '';
+}
+
+function resetSel() {
+  Object.keys(selMap).forEach(id => {
+    selState[id] = false;
+    const btn = document.getElementById('sel-' + id);
+    const inp = document.getElementById(selMap[id]);
+    if (btn) btn.classList.remove('activo');
+    if (inp) { inp.style.display = 'none'; inp.value = ''; }
+  });
+}
+
+// ──────────────────────────────────────────
+// HOGAR → CONSUMOS
+// ──────────────────────────────────────────
+function irAConsumos() {
+  hogarActual = {
+    personas: parseInt(document.getElementById('inp-personas').value) || 1,
+    perros:   selState.perro ? (parseInt(document.getElementById('inp-perros').value) || 1) : 0,
+    gatos:    selState.gato  ? (parseInt(document.getElementById('inp-gatos').value)  || 1) : 0,
+    peces:    selState.pez   ? (parseInt(document.getElementById('inp-peces').value)  || 1) : 0,
+    carros:   selState.carro ? (parseInt(document.getElementById('inp-carros').value) || 1) : 0,
+    motos:    selState.moto  ? (parseInt(document.getElementById('inp-motos').value)  || 1) : 0,
+    bicicletas: selState.bici ? (parseInt(document.getElementById('inp-bicis').value) || 1) : 0,
+  };
+  irA('p-consumos');
+}
+
+// ──────────────────────────────────────────
+// GUARDAR CONSUMO
+// ──────────────────────────────────────────
+function guardarConsumo() {
+  const elec = parseFloat(document.getElementById('inp-elec').value);
+  const agua = parseFloat(document.getElementById('inp-agua').value);
+  const gas  = parseFloat(document.getElementById('inp-gas').value);
+  const comb = parseFloat(document.getElementById('inp-comb').value);
+  const err  = document.getElementById('cons-error');
+
+  if (isNaN(elec) || isNaN(agua) || isNaN(gas) || isNaN(comb)) {
+    mostrarError(err, 'Completa todos los campos con números');
+    return;
+  }
+
+  const ahora = new Date();
+  const fecha = ahora.toLocaleDateString('es-CO', {year:'numeric',month:'2-digit',day:'2-digit'})
+              + ' ' + ahora.toLocaleTimeString('es-CO', {hour:'2-digit',minute:'2-digit'});
+
+  const registro = { fecha, electricidad: elec, agua, gas, combustible: comb, ...hogarActual };
+  const datos = getDatos(usuarioActual);
+  datos.push(registro);
+  setDatos(usuarioActual, datos);
+
+  err.style.display = 'none';
+  document.getElementById('inp-elec').value = '';
+  document.getElementById('inp-agua').value = '';
+  document.getElementById('inp-gas').value  = '';
+  document.getElementById('inp-comb').value = '';
+  resetSel();
+  irA('p-dashboard');
+}
+
+// ──────────────────────────────────────────
+// PANTALLA CONSEJOS
+// ──────────────────────────────────────────
+function verConsejos(idxReal) {
+  const datos = getDatos(usuarioActual);
+  const reg = datos[idxReal];
+  if (!reg) return;
+
+  const { fecha, electricidad, agua, gas, combustible } = reg;
+  const personas    = reg.personas    || 1;
+  const perros      = reg.perros      || 0;
+  const gatos       = reg.gatos       || 0;
+  const peces       = reg.peces       || 0;
+  const carros      = reg.carros      || 0;
+  const motos       = reg.motos       || 0;
+  const bicicletas  = reg.bicicletas  || 0;
+
+  const co2Elec  = electricidad * 0.185;
+  const co2Gas   = gas * 2.0;
+  const co2Comb  = combustible * 2.31;
+  const co2Total = co2Elec + co2Gas + co2Comb;
+
+  let html = '<div class="mt"></div>';
+
+  // Título
+  html += `<div class="titulo">Análisis</div>`;
+  html += `<div style="text-align:center"><span class="fecha-chip">📅 ${fecha}</span></div>`;
+
+  // Info hogar
+  const mascotas = [perros&&`${perros} perro(s)`, gatos&&`${gatos} gato(s)`, peces&&`${peces} pez/peces`].filter(Boolean).join(', ') || 'ninguna';
+  const vehiculos = [carros&&`${carros} carro(s)`, motos&&`${motos} moto(s)`, bicicletas&&`${bicicletas} bicicleta(s)`].filter(Boolean).join(', ') || 'ninguno';
+  html += `<div class="subtitulo">🏠 ${personas} persona(s) | 🐾 ${mascotas}</div>`;
+  html += `<div class="subtitulo">🚗 Vehículos: ${vehiculos}</div>`;
+
+  // Huella total
+  html += `<div class="huella-total">
+    <div class="huella-label">Tu huella estimada este mes</div>
+    <div class="huella-numero">${co2Total.toFixed(1)} kg CO₂</div>
+  </div>`;
+
+  // Comparación con anterior
+  if (idxReal > 0) {
+    const ant = datos[idxReal - 1];
+    const totalAct = electricidad + agua + gas + combustible;
+    const totalAnt = ant.electricidad + ant.agua + ant.gas + ant.combustible;
+    const diff = totalAct - totalAnt;
+    const pct = totalAnt > 0 ? Math.abs(diff / totalAnt * 100).toFixed(1) : 0;
+
+    if (diff > 0)
+      html += `<div class="comp-card comp-sube">📈 Tu consumo total subió un ${pct}% vs el registro anterior.</div>`;
+    else if (diff < 0)
+      html += `<div class="comp-card comp-baja">📉 ¡Redujiste tu consumo total un ${pct}%! ¡Excelente!</div>`;
+    else
+      html += `<div class="comp-card comp-igual">➡️ Tu consumo total se mantuvo igual al registro anterior.</div>`;
+
+    [['⚡ Electricidad', electricidad, ant.electricidad],
+     ['💧 Agua',         agua,         ant.agua],
+     ['🔥 Gas',          gas,          ant.gas],
+     ['🚗 Combustible',  combustible,  ant.combustible]].forEach(([n, a, b]) => {
+      const d = a - b;
+      const p = b > 0 ? Math.abs(d/b*100).toFixed(0) : 0;
+      if (d > 0)
+        html += `<div class="comp-card comp-sube">${n}: ${a} (subió ${p}%)</div>`;
+      else if (d < 0)
+        html += `<div class="comp-card comp-baja">${n}: ${a} (bajó ${p}%)</div>`;
+      else
+        html += `<div class="comp-card comp-igual">${n}: ${a} (sin cambio)</div>`;
+    });
+  } else {
+    html += `<div class="subtitulo">Este es tu primer registro. ¡La próxima vez podrás ver tu progreso!</div>`;
+  }
+
+  // Consejos
+  html += `<div class="titulo" style="margin-top:16px">Consejos 🌿</div>`;
+
+  const elecPorPersona = electricidad / Math.max(personas, 1);
+  if (elecPorPersona > 150)
+    html += consejo('⚡ Electricidad', `Generas ${co2Elec.toFixed(1)} kg CO₂/mes. Cambiar a bombillas LED reduce el consumo hasta un 80%. Los aparatos en standby suman hasta un 10% sin que lo notes. Menos electricidad = menos quema de combustibles fósiles en las plantas eléctricas, reduciendo el CO₂ en la atmósfera y frenando el calentamiento global.`);
+  else if (elecPorPersona > 80)
+    html += consejo('⚡ Electricidad', `${co2Elec.toFixed(1)} kg CO₂/mes. Consumo moderado. Apaga los aires acondicionados al salir y ahorras hasta un 30%. Cada kWh que ahorras evita que una planta eléctrica queme más combustible, reduciendo las emisiones que calientan el planeta.`);
+  else
+    html += consejo('⚡ Electricidad', `Solo ${co2Elec.toFixed(1)} kg CO₂/mes. ¡Muy eficiente! Considera paneles solares para llegar a huella casi cero. La energía solar no emite CO₂ y reduce la dependencia de combustibles fósiles que contaminan el aire y aceleran el cambio climático.`);
+
+  const litrosMes = agua * 1000;
+  const habitantes = personas + (perros*0.5) + (gatos*0.3) + (peces*0.1);
+  const litrosPorHab = litrosMes / Math.max(habitantes, 1);
+  if (litrosPorHab > 8000)
+    html += consejo('💧 Agua', `Usas ${litrosMes.toFixed(0)} L al mes (${litrosPorHab.toFixed(0)} L por habitante). La OMS recomienda 5.000 L por persona. Reducir la ducha de 10 a 5 min ahorra 1.500 L al mes. El agua potable es un recurso limitado; ahorrarla protege los ecosistemas acuáticos y reduce la energía usada para tratarla.`);
+  else if (litrosPorHab > 5000)
+    html += consejo('💧 Agua', `${litrosMes.toFixed(0)} L al mes. Cerca del promedio. Un grifo que gotea desperdicia hasta 30 L al día. Conservar el agua protege ríos, lagos y humedales vitales para la biodiversidad y el clima de tu región.`);
+  else
+    html += consejo('💧 Agua', `¡Excelente! Solo ${litrosMes.toFixed(0)} L al mes, por debajo del promedio recomendado. Al ahorrar agua reduces también la energía usada para potabilizarla, disminuyendo emisiones de CO₂ y protegiendo los ecosistemas naturales.`);
+
+  if (gas > 50)
+    html += consejo('🔥 Gas', `${co2Gas.toFixed(1)} kg CO₂/mes. El 30% del calor se pierde por ventanas mal selladas. Bajar 1 grado el termostato reduce el consumo hasta un 7%. Quemar menos gas significa menos CO₂ y metano en la atmósfera, gases que atrapan el calor del sol y aceleran el cambio climático.`);
+  else if (gas > 20)
+    html += consejo('🔥 Gas', `${co2Gas.toFixed(1)} kg CO₂/mes. Moderado. Cocinar con tapa en las ollas ahorra hasta un 25% de gas. Reducir el uso de gas disminuye emisiones de CO₂ y metano, gases de efecto invernadero que contribuyen al calentamiento global.`);
+  else
+    html += consejo('🔥 Gas', `Solo ${co2Gas.toFixed(1)} kg CO₂/mes. ¡Muy bajo! Tu bajo consumo significa menos emisiones de CO₂ y metano, ayudando a mantener el equilibrio climático del planeta.`);
+
+  if (carros > 0 || motos > 0) {
+    const combPorVeh = combustible / Math.max(carros + motos, 1);
+    if (combPorVeh > 80)
+      html += consejo('🚗 Combustible', `${co2Comb.toFixed(1)} kg CO₂/mes. Conducir a 80-100 km/h constante reduce el consumo un 20%. Compartir el carro divide tu huella a la mitad. Cada litro que ahorras evita 2.3 kg de CO₂ que contamina el aire y acelera el cambio climático.`);
+    else if (combPorVeh > 40)
+      html += consejo('🚗 Combustible', `${co2Comb.toFixed(1)} kg CO₂/mes. Infla bien los neumáticos y ahorras hasta un 3%. Usa la bicicleta para trayectos de menos de 5 km. Reducir el uso del carro disminuye los gases tóxicos que afectan la calidad del aire y el clima.`);
+    else
+      html += consejo('🚗 Combustible', `Solo ${co2Comb.toFixed(1)} kg CO₂/mes. ¡Buen control! Tu bajo consumo reduce el CO₂ y partículas contaminantes, mejorando la calidad del aire y frenando el calentamiento global.`);
+  } else {
+    html += consejo('🚗 Combustible', '¡Sin carro ni moto! El transporte representa el 24% de las emisiones globales. Al no usar vehículos de combustión evitas toneladas de CO₂ al año, contribuyendo a un aire más limpio y un clima más estable. ¡Gran aporte al planeta!');
+  }
+
+  if (bicicletas > 0)
+    html += consejo('🚲 Bicicleta', '¡Excelente elección! Usarla 3 días a la semana en lugar del carro puede evitar hasta 1.5 toneladas de CO₂ al año. La bicicleta no emite gases contaminantes, reduce la congestión urbana y mejora la calidad del aire que todos respiramos.');
+
+  if (perros + gatos > 2)
+    html += consejo('🐾 Mascotas', `Con ${perros+gatos} perros y gatos el consumo del hogar aumenta. La huella de una mascota grande equivale a la de un auto pequeño al año. Puedes compensarlo eligiendo alimentos con menor impacto ambiental y reduciendo residuos plásticos en sus productos.`);
+
+  html += `<button class="btn btn-gray" onclick="irA('p-dashboard')" style="margin-top:16px">← Volver</button>`;
+
+  document.getElementById('consejos-contenido').innerHTML = html;
+  irA('p-consejos');
+}
+
+function consejo(titulo, texto) {
+  return `<div class="consejo-card"><div class="consejo-titulo">${titulo}</div>${texto}</div>`;
+}
+
+// ──────────────────────────────────────────
+// MODALES
+// ──────────────────────────────────────────
+function abrirAjustes() { document.getElementById('modal-ajustes').classList.add('activo'); }
+function abrirInfoCampos() { document.getElementById('modal-info').classList.add('activo'); }
+function cerrarModal(id) { document.getElementById(id).classList.remove('activo'); }
+
+// ──────────────────────────────────────────
+// UTILS
+// ──────────────────────────────────────────
+function mostrarError(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+// ──────────────────────────────────────────
+// MODO OSCURO / CLARO
+// ──────────────────────────────────────────
+function toggleModo() {
+  modoOscuro = !modoOscuro;
+  if (modoOscuro) {
+    document.body.style.background = '#0D1B2A';
+    document.getElementById('app').style.background = '#0D1B2A';
+    document.querySelectorAll('.input').forEach(el => { el.style.background = '#162030'; el.style.color = '#fff'; });
+    document.querySelectorAll('.titulo, .subtitulo').forEach(el => el.style.color = '');
+    document.querySelectorAll('.consejo-card').forEach(el => { el.style.background = '#122030'; el.style.color = '#CFD8DC'; });
+    document.querySelectorAll('.grafica-container').forEach(el => el.style.background = '#0D1B2A');
+    document.querySelector('#btn-ajustes').style.background = 'rgba(255,255,255,0.1)';
+  } else {
+    document.body.style.background = '#f0f4f8';
+    document.getElementById('app').style.background = '#f0f4f8';
+    document.querySelectorAll('.input').forEach(el => { el.style.background = '#fff'; el.style.color = '#111'; });
+    document.querySelectorAll('.titulo').forEach(el => el.style.color = '#0D1B2A');
+    document.querySelectorAll('.subtitulo').forEach(el => el.style.color = '#2C5364');
+    document.querySelectorAll('.consejo-card').forEach(el => { el.style.background = '#e8f4f8'; el.style.color = '#0D1B2A'; });
+    document.querySelectorAll('.grafica-container').forEach(el => el.style.background = '#dce8f0');
+    document.querySelector('#btn-ajustes').style.background = 'rgba(0,0,0,0.1)';
+  }
+}
+
+// ──────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────
+window.onload = () => {
+  cargarLogo();
+};
+</script>
+</body>
+</html>
