@@ -8,6 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <title>EcoNalyzer</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="ecologo.png"/>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
@@ -790,6 +792,9 @@ function toggleModo() {
 // ──────────────────────────────────────────
 window.onload = () => {
   cargarLogo();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 };
 </script>
 </body>
