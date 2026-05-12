@@ -1,0 +1,22 @@
+{
+  "name": "EcoNalyzer",
+  "short_name": "EcoNalyzer",
+  "description": "Calcula tu huella de carbono",
+  "start_url": "/econalyzer-web/",
+  "display": "standalone",
+  "background_color": "#0D1B2A",
+  "theme_color": "#0D1B2A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "ecologo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ecologo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
